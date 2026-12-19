@@ -1,4 +1,4 @@
-# Parareal Systems
+![Parareal Systems](https://raw.githubusercontent.com/Parareal-Systems/.github/main/profile/banner.jpg)
 
 Self-hosted tools for talking characters, games and smart homes. They run on your own machines.
 
