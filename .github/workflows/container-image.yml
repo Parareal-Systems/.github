@@ -22,6 +22,10 @@ on:
       description:
         type: string
         default: ""
+      labels:
+        description: More labels, one per line. They win over the ones worked out here, such as the repository's license
+        type: string
+        default: ""
       context:
         type: string
         default: "."
@@ -93,6 +97,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=${{ inputs.image }}
             ${{ inputs.description && format('org.opencontainers.image.description={0}', inputs.description) || '' }}
+            ${{ inputs.labels }}
 
       # The Actions cache needs a builder of its own
       - if: inputs.cache == 'actions'
