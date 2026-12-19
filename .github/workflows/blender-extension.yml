@@ -1,0 +1,171 @@
+# Reusable: builds a Blender extension, installs it in an empty Blender, runs the project's tests, and publishes every
+# new version as a GitHub release: tag v<version>, with the zip to install. Only from main.
+# A version that is already out stays as it is: to publish, raise "version" in blender_manifest.toml.
+#
+# The project has a build.sh that leaves one zip in dist/ when it is called with --no-launch. It and the tests get
+# BLENDER, the path of the Blender to use.
+# The calling job needs: contents: write
+
+name: Blender extension
+
+on:
+  workflow_call:
+    inputs:
+      tests:
+        description: Commands to test with, one per line. Each gets a job of its own, and they run at the same time
+        type: string
+        default: ""
+      packages:
+        description: Ubuntu packages the tests need, separated by spaces
+        type: string
+        default: ""
+      test-timeout-minutes:
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+
+env:
+  # Change both together. The checksum is in blender-<version>.sha256, beside the download
+  BLENDER_VERSION: 5.3.0
+  BLENDER_SHA256: dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05
+  BLENDER: /home/runner/blender/blender
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      name: ${{ steps.build.outputs.name }}
+      version: ${{ steps.build.outputs.version }}
+      tests: ${{ steps.build.outputs.tests }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &blender-cache
+        name: Blender from the cache
+        id: blender
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/blender
+          key: blender-${{ env.BLENDER_VERSION }}-linux-x64
+
+      # From Blender's mirrors: download.blender.org turns scripts away
+      - &blender-download
+        name: Download Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          file="blender-$BLENDER_VERSION-linux-x64.tar.xz"
+          for mirror in https://mirrors.dotsrc.org/blender https://mirror.clarkson.edu/blender; do
+            curl -fsSL --retry 2 --max-time 400 -o "$RUNNER_TEMP/$file" \
+              "$mirror/release/Blender${BLENDER_VERSION%.*}/$file" && break
+          done
+          echo "$BLENDER_SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          mkdir -p ~/blender
+          tar -xJf "$RUNNER_TEMP/$file" -C ~/blender --strip-components 1
+          rm "$RUNNER_TEMP/$file"
+
+      - &blender-libraries
+        name: Install what Blender needs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            libegl1 libgl1 libice6 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 > /dev/null
+          "$BLENDER" --version
+
+      - name: Build
+        id: build
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          ./build.sh --no-launch
+          shopt -s nullglob
+          zips=(dist/*.zip)
+          if [ ${#zips[@]} != 1 ]; then
+            echo "::error::build.sh has to leave one zip in dist/, not ${#zips[@]}"
+            exit 1
+          fi
+          python3 - "${zips[0]}" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, sys, tomllib, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              manifest = tomllib.loads(z.read("blender_manifest.toml").decode())
+          for key in ("id", "name", "version"):
+              print(f"{key}={manifest[key]}")
+          print("tests=" + json.dumps([t.strip() for t in os.environ["TESTS"].splitlines() if t.strip()]))
+          PY
+
+      - name: Install it in an empty Blender
+        env:
+          ID: ${{ steps.build.outputs.id }}
+          BLENDER_USER_RESOURCES: ${{ runner.temp }}/profile
+        run: |
+          mkdir -p "$BLENDER_USER_RESOURCES"
+          "$BLENDER" --background --factory-startup --command extension install-file -r user_default -e dist/*.zip
+          "$BLENDER" --background --python-exit-code 1 --python-expr \
+            "import addon_utils, os; assert addon_utils.check('bl_ext.user_default.' + os.environ['ID'])[1], 'The add-on does not load'"
+
+      - name: Keep the zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  test:
+    needs: build
+    if: needs.build.outputs.tests != '[]'
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.test-timeout-minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.build.outputs.tests) }}
+    steps:
+      - *checkout
+      - *blender-cache
+      - *blender-download
+      - *blender-libraries
+      - name: Install what the tests need
+        if: inputs.packages != ''
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          sudo apt-get install -y -qq --no-install-recommends "${packages[@]}" > /dev/null
+      - name: Test
+        env:
+          TEST: ${{ matrix.test }}
+        run: bash -euo pipefail -c "$TEST"
+
+  publish:
+    needs: [build, test]
+    # Without tests that job is skipped, and this one still runs
+    if: >-
+      !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.test.result) &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension
+          path: dist
+      - name: Publish a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: ${{ needs.build.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Version $VERSION is already out. To publish, raise \"version\" in blender_manifest.toml." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "v$VERSION" dist/*.zip --target "$GITHUB_SHA" --title "$NAME $VERSION" --generate-notes
+          fi
