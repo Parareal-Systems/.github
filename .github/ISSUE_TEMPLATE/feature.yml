@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an idea for this project
+labels: [enhancement]
+body:
+  - type: checkboxes
+    attributes:
+      label: Is this a new request?
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: textarea
+    attributes:
+      label: What should it do?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why? What does it make possible or easier?
+    validations:
+      required: true

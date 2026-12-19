@@ -1,0 +1,60 @@
+# Reusable: installs a Node project, runs its commands, and keeps the built site for pages-deploy.yml.
+# The site is only kept on main; a pull request just builds.
+# The calling job needs: contents: read
+
+name: Node site
+
+on:
+  workflow_call:
+    inputs:
+      commands:
+        description: What to run after the install, one command per line
+        type: string
+        required: true
+      site:
+        description: Folder with the built site, from the repository's root. Empty = nothing to publish
+        type: string
+        default: ""
+      working-directory:
+        type: string
+        default: "."
+      install:
+        type: string
+        default: npm ci --no-audit --no-fund
+      node-version:
+        type: string
+        default: "26"
+      fetch-depth:
+        description: 0 = the whole git history, for sites that show when a page changed
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ inputs.fetch-depth }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+      - name: Install
+        run: ${{ inputs.install }}
+      - name: Build and check
+        run: ${{ inputs.commands }}
+      - name: Keep the site
+        if: inputs.site != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ inputs.site }}

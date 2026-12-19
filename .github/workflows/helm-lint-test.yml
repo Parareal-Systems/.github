@@ -1,0 +1,94 @@
+# Reusable: lints the Helm charts a pull request changes and installs them in a throwaway kind cluster.
+# The calling job needs: contents: read
+
+name: Lint and test charts
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: The chart-testing (ct) settings file
+        type: string
+        required: true
+      helm-version:
+        type: string
+        default: v3.22.2
+      unload-apparmor:
+        description: AppArmor profiles of the runner to unload first, separated by spaces
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CONFIG: ${{ inputs.config }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ct compares against origin/main to find the changed charts.
+          fetch-depth: 0
+
+      # ct runs the Helm on PATH. Pinned to Helm 3: the runner image ships
+      # Helm 4.
+      - name: Install Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ inputs.helm-version }}
+
+      - name: Set up chart-testing
+        uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
+
+      # A change to the workflows or the ct config tests every chart (for
+      # example a Dependabot bump of the actions above).
+      - name: List changed charts
+        id: list-changed
+        run: |
+          if ! git diff --quiet "$(git merge-base origin/main HEAD)" HEAD -- .github/workflows; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "scope=--all" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(ct list-changed --config "$CONFIG")" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Chart.yaml/values.yaml schema and yamllint, helm lint with the
+      # default and the ci/ values, and a higher chart version than main's.
+      # Dependabot can't raise the chart version, so its pull requests skip
+      # that check; their updates are released with the next version.
+      - name: Lint
+        if: steps.list-changed.outputs.changed == 'true'
+        env:
+          SCOPE: ${{ steps.list-changed.outputs.scope }}
+          CHECK_VERSION: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
+        run: ct lint --config "$CONFIG" --check-version-increment="$CHECK_VERSION" ${SCOPE:+"$SCOPE"}
+
+      # The Ubuntu runner enforces AppArmor profiles of its own, which also confine a program of the same
+      # name in a kind pod (mosquitto can't read its mounted configuration, for example).
+      - name: Unload AppArmor profiles of the runner
+        if: steps.list-changed.outputs.changed == 'true' && inputs.unload-apparmor != ''
+        env:
+          PROFILES: ${{ inputs.unload-apparmor }}
+        run: |
+          for profile in $PROFILES; do
+            if sudo aa-status --json | jq -e --arg p "$profile" '.profiles | has($p)' >/dev/null; then
+              printf '%s' "$profile" | sudo tee /sys/kernel/security/apparmor/.remove >/dev/null
+              echo "Unloaded the $profile AppArmor profile."
+            fi
+          done
+
+      - name: Create kind cluster
+        if: steps.list-changed.outputs.changed == 'true'
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+
+      # Installs each chart with every ci/*-values.yaml and waits for its
+      # pods to be ready.
+      - name: Install
+        if: steps.list-changed.outputs.changed == 'true'
+        env:
+          SCOPE: ${{ steps.list-changed.outputs.scope }}
+        run: ct install --config "$CONFIG" ${SCOPE:+"$SCOPE"}

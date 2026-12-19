@@ -1,0 +1,34 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: checkboxes
+    attributes:
+      label: Is there an existing issue for this?
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: textarea
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start it with ...
+        2. Open ...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Version and setup
+      description: The release, image tag or commit, how you run it (Docker, Kubernetes, from source), the system, and the graphics card if it matters.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs
+      description: Take out tokens, passwords, addresses and names first.
+      render: text
