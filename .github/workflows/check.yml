@@ -5,7 +5,9 @@ name: Check workflows
 on:
   push:
     branches: [main]
+    paths: &paths [".github/workflows/**", "site-icon/**"]
   pull_request:
+    paths: *paths
 
 permissions:
   contents: read
