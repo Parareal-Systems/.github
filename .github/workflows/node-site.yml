@@ -53,6 +53,24 @@ jobs:
         run: ${{ inputs.install }}
       - name: Build and check
         run: ${{ inputs.commands }}
+
+      # A page with an icon link of its own keeps it
+      - name: Get the organization's icon
+        if: inputs.site != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Parareal-Systems/.github
+          path: .organization
+          sparse-checkout: site-icon
+          persist-credentials: false
+      - name: Add it to the pages without one
+        if: inputs.site != ''
+        working-directory: .
+        env:
+          SITE: ${{ inputs.site }}
+          BASE: /${{ github.event.repository.name }}/
+        run: python3 .organization/site-icon/add.py "$SITE" "$BASE"
+
       - name: Keep the site
         if: inputs.site != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

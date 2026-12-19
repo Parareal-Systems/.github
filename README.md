@@ -34,6 +34,8 @@ jobs:
     uses: Parareal-Systems/.github/.github/workflows/pages-deploy.yml@main
 ```
 
+`node-site.yml` also puts the organization's icon ([site-icon/](site-icon)) on every page of the site. A project that wants its own just links to it in its pages, with `<link rel="icon" ...>`.
+
 **Changing one:** projects use `main`, so a merge here reaches all of them at once. Try it first: point a project's pull request at your branch (`@my-branch`), and put it back before merging. When an input changes its name or meaning, change the projects that use it too.
 
 Triggers, concurrency and settings stay in each project.
