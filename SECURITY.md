@@ -5,6 +5,7 @@
 Open the repository of the affected project, choose its **Security** tab, then **Report a vulnerability**. Only the maintainers see it. Direct links:
 
 - [Parley](https://github.com/Parareal-Systems/Parley/security/advisories/new)
+- [and-so-they-did-mod](https://github.com/Parareal-Systems/and-so-they-did-mod/security/advisories/new)
 - [game-asset-engine](https://github.com/Parareal-Systems/game-asset-engine/security/advisories/new)
 - [Layfigure](https://github.com/Parareal-Systems/Layfigure/security/advisories/new)
 - [LayfigureTutorials](https://github.com/Parareal-Systems/LayfigureTutorials/security/advisories/new)
