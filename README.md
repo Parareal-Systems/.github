@@ -14,12 +14,12 @@ Workflows for projects to call. Each file starts with what it does and the permi
 
 | Workflow | What it does | Used by |
 |---|---|---|
-| [`node-site.yml`](.github/workflows/node-site.yml) | installs, checks and builds a Node project, and keeps its site | Parley, game-asset-engine, table-top-assistant |
-| [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) | puts that site on GitHub Pages | the same |
-| [`container-image.yml`](.github/workflows/container-image.yml) | builds, tests and pushes a Docker image | Parley, table-top-assistant |
+| [`node-site.yml`](.github/workflows/node-site.yml) | installs, checks and builds a Node project, and keeps its site | Parley, game-asset-engine, table-top-assistant; pulumi-github, for its tests only |
+| [`pages-deploy.yml`](.github/workflows/pages-deploy.yml) | puts that site on GitHub Pages | Parley, game-asset-engine, table-top-assistant, parareal-systems.github.io |
+| [`container-image.yml`](.github/workflows/container-image.yml) | builds, tests and pushes a Docker image | Parley, game-asset-engine, table-top-assistant |
 | [`helm-lint-test.yml`](.github/workflows/helm-lint-test.yml) | lints changed charts and installs them in a test cluster | smarty-home |
 | [`helm-release.yml`](.github/workflows/helm-release.yml) | publishes new chart versions | smarty-home |
-| [`blender-extension.yml`](.github/workflows/blender-extension.yml) | builds and tests a Blender add-on, and publishes new versions as releases | Blender add-ons |
+| [`blender-extension.yml`](.github/workflows/blender-extension.yml) | builds and tests a Blender add-on, and publishes new versions as releases | Layfigure, LayfigureTutorials |
 
 ```yaml
 jobs:
