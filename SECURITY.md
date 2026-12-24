@@ -6,6 +6,8 @@ Open the repository of the affected project, choose its **Security** tab, then *
 
 - [Parley](https://github.com/Parareal-Systems/Parley/security/advisories/new)
 - [game-asset-engine](https://github.com/Parareal-Systems/game-asset-engine/security/advisories/new)
+- [Layfigure](https://github.com/Parareal-Systems/Layfigure/security/advisories/new)
+- [LayfigureTutorials](https://github.com/Parareal-Systems/LayfigureTutorials/security/advisories/new)
 - [pulumi-github](https://github.com/Parareal-Systems/pulumi-github/security/advisories/new)
 - [smarty-home](https://github.com/Parareal-Systems/smarty-home/security/advisories/new)
 - [table-top-assistant](https://github.com/Parareal-Systems/table-top-assistant/security/advisories/new)
