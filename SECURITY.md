@@ -8,6 +8,7 @@ Open the repository of the affected project, choose its **Security** tab, then *
 - [and-so-they-did-mod](https://github.com/Parareal-Systems/and-so-they-did-mod/security/advisories/new)
 - [game-asset-engine](https://github.com/Parareal-Systems/game-asset-engine/security/advisories/new)
 - [Layfigure](https://github.com/Parareal-Systems/Layfigure/security/advisories/new)
+- [LayfigureImport](https://github.com/Parareal-Systems/LayfigureImport/security/advisories/new)
 - [LayfigureTutorials](https://github.com/Parareal-Systems/LayfigureTutorials/security/advisories/new)
 - [pulumi-github](https://github.com/Parareal-Systems/pulumi-github/security/advisories/new)
 - [smarty-home](https://github.com/Parareal-Systems/smarty-home/security/advisories/new)

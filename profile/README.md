@@ -9,6 +9,7 @@ Self-hosted tools for talking characters, games and smart homes. They run on you
 | [game-asset-engine](https://github.com/Parareal-Systems/game-asset-engine) | Concept art to rigged, animated game assets, with ComfyUI in Docker. [Guides](https://parareal.systems/game-asset-engine/) |
 | [Layfigure](https://github.com/Parareal-Systems/Layfigure) | A Blender extension for DAZ characters: load, shape, dress, pose, animate and lip-sync them. You bring the DAZ content. [Download](https://github.com/Parareal-Systems/Layfigure/releases/latest) |
 | [LayfigureTutorials](https://github.com/Parareal-Systems/LayfigureTutorials) | Step-by-step tutorials inside Blender, for Layfigure and for plain modelling. [Download](https://github.com/Parareal-Systems/LayfigureTutorials/releases/latest) |
+| [LayfigureImport](https://github.com/Parareal-Systems/LayfigureImport) | Unpacks DAZ Studio and Poser bundles into a library for Layfigure, and converts older clothing, hair and characters to Genesis 9. [Download](https://github.com/Parareal-Systems/LayfigureImport/releases/latest) |
 | [smarty-home](https://github.com/Parareal-Systems/smarty-home) | A Helm chart that runs a smart home on Kubernetes |
 | [and-so-they-did-mod](https://github.com/Parareal-Systems/and-so-they-did-mod) | A template for mods of And So They Did, our life sim that is [coming soon](https://parareal.systems/#coming-soon): a small mod that works, with checks and releases |
 
